@@ -45,20 +45,69 @@ function userPresets() {
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
+// Premiere's own presets for H.264, as listed in its Export Settings: <Premiere>\MediaIO\systempresets\<H.264 id>\*.epr,
+// minus the Adobe Stock and social media ones it doesn't list there, named in Premiere's language
+const H264_DIR = '4E49434B_48323634';
+function premiereDir() {
+  // the panel runs inside Premiere: walk up from its own engine (…\Adobe Premiere Pro 2022\CEPHtmlEngine\…)
+  try {
+    let d = path.dirname(process.execPath);
+    for (let i = 0; i < 5; i++, d = path.dirname(d)) {
+      if (fs.existsSync(path.join(d, 'MediaIO', 'systempresets'))) return d;
+    }
+  } catch (e) {}
+  const root = 'C:\\Program Files\\Adobe';
+  try {
+    const dirs = fs.readdirSync(root).filter((n) => /^Adobe Premiere Pro/i.test(n)).sort().reverse();
+    for (const n of dirs) if (fs.existsSync(path.join(root, n, 'MediaIO', 'systempresets'))) return path.join(root, n);
+  } catch (e) {}
+  return '';
+}
+function systemPresets() {
+  const app = premiereDir();
+  if (!app) return [];
+  let names = {};
+  try {
+    const env = JSON.parse(window.__adobe_cep__.getHostEnvironment());
+    const loc = env.appUILocale || env.appLocale || 'en_US';
+    const dat = fs.readFileSync(path.join(app, 'Dictionaries', loc, 'ame.libraries.' + loc + '.dat'), 'utf8');
+    const re = /"\$\$\$\/AME\/EncoderHost\/Presets\/([0-9a-fA-F-]+)\/PresetName=([^"]*)"/g;
+    let m;
+    while ((m = re.exec(dat))) names[m[1].toLowerCase()] = m[2];
+  } catch (e) {}
+  const dir = path.join(app, 'MediaIO', 'systempresets', H264_DIR);
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => /\.epr$/i.test(f)); } catch (e) {}
+  const out = [];
+  for (const f of files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
+    let head = '';
+    try { head = fs.readFileSync(path.join(dir, f), 'utf8').slice(0, 4000); } catch (e) { continue; }
+    const folder = (/<FolderDisplayPath>([^<]*)/.exec(head) || [])[1] || '';
+    if (/Adobe Stock|Social Media/i.test(folder)) continue;
+    const id = ((/<PresetID>([^<]*)/.exec(head) || [])[1] || '').toLowerCase();
+    const en = ((/<PresetName>[^<]*?=([^<]*?)\)?<\/PresetName>/.exec(head) || [])[1]) || f.replace(/^\d+ - /, '').replace(/\.epr$/i, '');
+    out.push({ name: names[id] || en, path: path.join(dir, f), system: true });
+  }
+  return out;
+}
 let presets = userPresets();
+const sysPresets = systemPresets();
+const knownPreset = (p) => presets.concat(sysPresets).some((x) => x.path.toLowerCase() === String(p).toLowerCase());
 let presetPath = settings.preset && fs.existsSync(settings.preset) ? settings.preset
-  : ((presets.find((p) => /^insta/i.test(p.name)) || presets[0] || {}).path || '');
+  : ((presets.find((p) => /^insta/i.test(p.name)) || presets[0] || sysPresets[0] || {}).path || '');
 let folderPath = settings.folder ? path.normalize(settings.folder) : '';
 
 function showSettings() {
   const sel = $('preset');
   const list = presets.slice();
-  if (presetPath && !list.some((p) => p.path.toLowerCase() === presetPath.toLowerCase())) {
+  if (presetPath && !knownPreset(presetPath)) {
     list.push({ name: path.basename(presetPath, '.epr'), path: presetPath });   // one picked with Browse…
   }
+  const opt = (p) => `<option value="${esc(p.path)}"${p.path.toLowerCase() === (presetPath || '').toLowerCase() ? ' selected' : ''}>${esc(p.name)}</option>`;
+  const sep = '<option disabled>──────────</option>';
   sel.innerHTML = (presetPath ? '' : '<option value="" disabled selected>Pick a preset</option>') +
-    list.map((p) => `<option value="${esc(p.path)}"${p.path.toLowerCase() === (presetPath || '').toLowerCase() ? ' selected' : ''}>${esc(p.name)}</option>`).join('') +
-    '<option disabled>──────────</option><option value="__browse">Browse…</option>';
+    list.map(opt).join('') + (list.length && sysPresets.length ? sep : '') + sysPresets.map(opt).join('') +
+    sep + '<option value="__browse">Browse…</option>';
   sel.title = presetPath;
   sel.classList.toggle('missing', !presetPath || !fs.existsSync(presetPath));
   sel.disabled = busy;
