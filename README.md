@@ -22,7 +22,7 @@ No more setting In and Out points, pressing Ctrl+M and exporting, one clip at a 
 
 - **Finds the groups for you.** Clips that touch or overlap are one export. A gap, even a single frame, starts the next one. Logos, titles and overlays stacked on the tracks above go with the clip under them.
 - **Shows only what you selected.** Pick a few groups or all of them (Ctrl+A); the panel lists them with their length. Nothing selected, nothing listed.
-- **Uses your own preset.** The Preset menu lists the presets you saved in Premiere's Export Settings, like Premiere's own menu. Your last pick is remembered.
+- **Uses your own preset.** The Preset menu lists the presets you saved in Premiere's Export Settings, then Premiere's built-in H.264 presets, like Premiere's own menu. Your last pick is remembered.
 - **Names the files after the project:** `Summer edit_01.mp4`, `Summer edit_02.mp4`… A new batch carries on after the highest number already in the folder, so nothing gets overwritten.
 - **Puts your timeline back.** Your sequence's In and Out points are restored when it's done.
 
@@ -33,8 +33,7 @@ No more setting In and Out points, pressing Ctrl+M and exporting, one clip at a 
 1. **[Download the latest release](https://github.com/platy4/split-export/releases/latest)**: under *Assets*, click **Split-Export-v….zip**. Unzip it anywhere.
 2. Double-click **`install.bat`**. It:
    - copies the panel into Premiere's extensions folder;
-   - lets Premiere load it (the panel isn't signed by Adobe, so this turns on the per-user "allow unsigned panels" setting, `PlayerDebugMode`);
-   - checks that you have at least one saved export preset.
+   - lets Premiere load it (the panel isn't signed by Adobe, so this turns on the per-user "allow unsigned panels" setting, `PlayerDebugMode`).
 3. Restart Premiere Pro. In the **menu bar at the top of Premiere**, open **Window → Extensions → Split Export**. Dock it next to your other panels like any Premiere panel.
 
 **Updating:** download the newest ZIP and run `install.bat` again. Your preset and folder choices are kept.
@@ -53,7 +52,11 @@ The files go to a **Split Export** folder next to your `.prproj` until you **Cha
 
 ### Your presets
 
-The Preset menu lists the presets you saved from Premiere's **Export Settings** (File → Export → Media, then the *Save Preset* button next to the Preset menu). They live in `Documents\Adobe\Adobe Media Encoder\<version>\Presets`. A preset saved while the panel is open shows up once you close and reopen the panel. **Browse…** at the bottom picks any other `.epr` file.
+The Preset menu works like the one in Premiere's **Export Settings** for H.264:
+
+- **Your saved presets** come first (File → Export → Media, then the *Save Preset* button next to the Preset menu). They live in `Documents\Adobe\Adobe Media Encoder\<version>\Presets`. A preset saved while the panel is open shows up once you close and reopen the panel.
+- **Premiere's built-in H.264 presets** follow: *Match Source – High bitrate*, *High Quality 1080p HD*, *Mobile Device…* and the rest, named in Premiere's language.
+- **Browse…** at the bottom picks any other `.epr` file.
 
 ### Good to know
 
@@ -65,7 +68,7 @@ The Preset menu lists the presets you saved from Premiere's **Export Settings** 
 ## Troubleshooting
 
 - **Split Export isn't under Window → Extensions:** run `install.bat` again and restart Premiere.
-- **The Preset menu is empty:** save your export settings as a preset in Premiere (see [Your presets](#your-presets)), or use **Browse…**.
+- **Your preset isn't in the menu:** save your export settings as a preset in Premiere (see [Your presets](#your-presets)) and reopen the panel, or use **Browse…**.
 - **Something failed:** the panel shows why under the progress bar. `%APPDATA%\Adobe\CEP\extensions\splitexport\panel_log.txt` lists what the panel asked Premiere to do; attach it if you open an issue.
 
 ## Requirements

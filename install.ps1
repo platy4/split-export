@@ -34,9 +34,4 @@ if (-not $NoRegistry) {
     Say "[ok] Premiere allowed to load the panel (PlayerDebugMode)" Green
 }
 
-# 3. Export presets: the panel lists the ones saved in Premiere's Export Settings
-$presets = Get-ChildItem (Join-Path $env:USERPROFILE 'Documents\Adobe\Adobe Media Encoder\*\Presets\*.epr') -ErrorAction SilentlyContinue
-if ($presets) { Say "[ok] $(@($presets).Count) export preset(s) found" Green }
-else { Say "[!!] No saved export presets yet. In Premiere's Export Settings, save your usual settings as a preset (or pick any .epr with Browse... in the panel)." Yellow }
-
 Say "`nDone. Restart Premiere Pro, then in its top menu bar open:  Window > Extensions > Split Export`n" Cyan
