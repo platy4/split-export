@@ -20,7 +20,7 @@ No more setting In and Out points, pressing Ctrl+M and exporting, one clip at a 
 
 ## What it does
 
-- **Finds the groups for you.** Clips that touch or overlap are one export. A gap, even a single frame, starts the next one. Logos, titles and overlays stacked on the tracks above go with the clip under them.
+- **Finds the groups for you.** Clips that touch or overlap are one export. A gap, even a single frame, starts the next one. Logos, titles and overlays stacked on the tracks above go with the clip under them. Adjustment layers don't join groups, so one laid over the whole edit still gives one file per group.
 - **Shows only what you selected.** Pick a few groups or all of them (Ctrl+A); the panel lists them with their length. Nothing selected, nothing listed.
 - **Uses your own preset.** The Preset menu lists the presets you saved in Premiere's Export Settings, then Premiere's built-in H.264 presets, like Premiere's own menu. Your last pick is remembered.
 - **Names the files after the project:** `Summer edit_01.mp4`, `Summer edit_02.mp4`… A new batch carries on after the highest number already in the folder, so nothing gets overwritten.
@@ -61,7 +61,7 @@ The Preset menu works like the one in Premiere's **Export Settings** for H.264:
 ### Good to know
 
 - **Premiere is busy while each clip renders**, just like when you export from Premiere's own dialog. The panel updates between clips: the list ticks off each one and the bar shows how far along the batch is.
-- **What counts as a group:** the video tracks. Clips you turned off (*Enable* unticked) are ignored. Audio follows the video: anything under a group's range is in its export.
+- **What counts as a group:** the video tracks. Clips you turned off (*Enable* unticked) and adjustment layers are left out; an adjustment layer's effects still show in the files. Audio follows the video: anything under a group's range is in its export.
 - **Each export covers the group exactly**, from its first frame to its last, whatever your sequence's In and Out points were.
 - **Save the project first** if it's new: the default folder sits next to the `.prproj`, and the files are named after it.
 
