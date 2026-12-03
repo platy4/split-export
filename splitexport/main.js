@@ -127,6 +127,12 @@ let tick = null, t0 = 0;
 const keyOf = (b) => info.id + '|' + b.start + '|' + b.end;
 const defaultFolder = () => (info && info.projDir) ? path.join(info.projDir, 'Split Export') : '';
 const dur = (b) => (Number(b.end) - Number(b.start)) / TICKS;
+// lengths: "12.4 s" under a minute, "1:05 min" from a minute up
+const fmtLen = (sec) => {
+  if (sec < 59.95) return sec.toFixed(1) + ' s';
+  const r = Math.round(sec);
+  return Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0') + ' min';
+};
 const clock = (ms) => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const plural = (n, w) => n + ' ' + w + (n > 1 ? 's' : '');
 const bare = (n) => String(n).replace(/\.(mp4|mov|mxf|avi|mkv|m4v|mts|m2ts|wav|mp3|png|jpe?g|psd|tiff?)$/i, '');
@@ -179,13 +185,13 @@ function render() {
   } else {
     list.className = 'rows';
     const total = shown.reduce((a, x) => a + dur(x.b), 0);
-    $('count').textContent = shown.length + ' · ' + total.toFixed(1) + ' s';
+    $('count').textContent = shown.length + ' · ' + fmtLen(total);
     const mark = { done: '✓', busy: '●', fail: '✗', wait: '·' };
     list.innerHTML = shown.map(({ b }) => {
       const st = rowState[keyOf(b)] || (busy ? 'wait' : '');
       const names = (b.names && b.names.length ? b.names : [b.name]).map(bare);
       return `<div class="li ${st}"><span class="st">${mark[st] || ''}</span>` +
-             `<span class="nm" data-names="${esc(JSON.stringify(names))}"></span><span class="d">${dur(b).toFixed(1)} s</span></div>`;
+             `<span class="nm" data-names="${esc(JSON.stringify(names))}"></span><span class="d">${fmtLen(dur(b))}</span></div>`;
     }).join('');
     fitNames();
   }

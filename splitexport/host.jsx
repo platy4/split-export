@@ -1,11 +1,25 @@
 // ExtendScript side of Split Export (runs inside Premiere Pro).
 // A group = a run of video clips with no gap between them (stacked DVR / logos / titles
 // are part of it); every gap on the timeline starts a new group (one export each).
+// Adjustment layers don't count: one laid over the whole edit would otherwise merge every group.
+// They still show in the exports, since each export renders the whole sequence over its range.
 var PC_TICKS = 254016000000;
 
 function pc_q(s) {
     s = String(s);
     return '"' + s.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n\t]/g, ' ') + '"';
+}
+
+// Premiere 14+ says so itself; older ones: no media file and the default name (English, French, German,
+// Spanish, Italian, Portuguese)
+var PC_ADJ_NAME = /^(adjustment layer|calque d[\u2019']effets|einstellungsebene|capa de ajuste|livello di regolazione|camada de ajuste)/i;
+function pc_isAdj(it) {
+    try { if (typeof it.isAdjustmentLayer === 'function') return it.isAdjustmentLayer() === true; } catch (e) {}
+    try {
+        var pi = it.projectItem;
+        return !!pi && String(pi.getMediaPath()) === '' && PC_ADJ_NAME.test(String(pi.name));
+    } catch (e2) {}
+    return false;
 }
 
 // Find the clip groups in the active sequence, as JSON.
@@ -21,7 +35,7 @@ function pc_blocks() {
             var it = clips[c];
             var off = false;
             try { off = it.disabled === true; } catch (e) {}
-            if (off) continue;
+            if (off || pc_isAdj(it)) continue;
             items.push({ s: Number(it.start.ticks), e: Number(it.end.ticks), name: String(it.name), t: t });
         }
     }
@@ -52,6 +66,7 @@ function pc_blocks() {
     try {
         var sel = seq.getSelection();
         for (var k = 0; k < sel.length; k++) {
+            if (pc_isAdj(sel[k])) continue;
             var ss = Number(sel[k].start.ticks), se = Number(sel[k].end.ticks);
             for (var b = 0; b < blocks.length; b++) {
                 if (ss < blocks[b].e && se > blocks[b].s) { blocks[b].sel = true; anySel = true; }
