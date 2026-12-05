@@ -12,19 +12,18 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-555" alt="Windows 10 | 11">
 </p>
 
+A Premiere Pro panel built to export multiple clips in one click (instagram carousel videos was my main reason for it). Lay the clips out on the timeline with a gap between each, select them, click **Export**: every group of clips becomes its own export, with your usual export preset.
+
+No more setting In and Out points and exporting one clip at a time. No Media Encoder queue either: Premiere exports them directly.
+
 <p align="center"><img src="images/hero.png" width="900" alt="Five groups of clips on a Premiere timeline, separated by gaps. Split Export lists them and exports each one to its own file: Summer edit_01.mp4 to Summer edit_05.mp4"></p>
-
-A Premiere Pro panel for when one sequence holds several short videos, like a batch of Instagram posts. Lay the clips out on the timeline with a gap between each one, select them, click **Export**: every group of clips becomes its own file, with your usual export preset.
-
-No more setting In and Out points, pressing Ctrl+M and exporting, one clip at a time. No Media Encoder queue either: Premiere exports them directly.
 
 ## What it does
 
 - **Finds the groups for you.** Clips that touch or overlap are one export. A gap, even a single frame, starts the next one. Logos, titles and overlays stacked on the tracks above go with the clip under them. Adjustment layers don't join groups, so one laid over the whole edit still gives one file per group.
-- **Shows only what you selected.** Pick a few groups or all of them (Ctrl+A); the panel lists them with their length. Nothing selected, nothing listed.
-- **Uses your own preset.** The Preset menu lists the presets you saved in Premiere's Export Settings, then Premiere's built-in H.264 presets, like Premiere's own menu. Your last pick is remembered.
+- **Works by selection**, Select a few clips or all of them (Ctrl+A); the panel lists them with their length, one click to export them all.
+- **Use your own presets.** The Preset menu lists the presets you saved in Premiere's Export Settings, then Premiere's built-in H.264 presets. Your last pick is set by default.
 - **Names the files after the project:** `Summer edit_01.mp4`, `Summer edit_02.mp4`… A new batch carries on after the highest number already in the folder, so nothing gets overwritten.
-- **Puts your timeline back.** Your sequence's In and Out points are restored when it's done.
 
 <p align="center"><img src="images/panel-states.png" width="900" alt="The panel with nothing selected (a yellow hint to select clips), while exporting (3 done, the 4th in progress) and when done (5 clips exported, Open folder)"></p>
 
