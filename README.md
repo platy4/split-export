@@ -29,7 +29,7 @@ No more setting In and Out points and exporting one clip at a time. No Media Enc
 
 ## Install
 
-1. **[Download the latest release](https://github.com/platy4/split-export/releases/latest)**: under *Assets*, click **Split-Export-v….zip**. Unzip it anywhere. The same download works on Windows and macOS.
+1. **[Download the latest release](https://github.com/platy4/split-export/releases/latest)**: under *Assets*, click **Split-Export-v…-Windows.zip** or **Split-Export-v…-macOS.zip**. Unzip it anywhere.
 2. Run the installer:
    - **Windows:** double-click **`install.bat`**.
    - **macOS:** double-click **`install.command`**. If macOS says it can't be opened, open **Terminal**, type `bash ` (with a space), drag `install.command` into the window and press Return.
