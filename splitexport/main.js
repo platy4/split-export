@@ -21,6 +21,11 @@ const evalES = (code, quiet) => new Promise((res) => window.__adobe_cep__.evalSc
 const parse = (s) => { try { return JSON.parse(s); } catch (e) { return { error: String(s) }; } };
 
 try { $('logo').innerHTML = fs.readFileSync(path.join(panelDir, 'logo', 'split-export-icon-small.svg'), 'utf8'); } catch (e) {}
+// version next to the name, read from the panel's own manifest so it follows each release
+try {
+  const mv = /ExtensionBundleVersion="([^"]+)"/.exec(fs.readFileSync(path.join(panelDir, 'CSXS', 'manifest.xml'), 'utf8'));
+  if (mv) $('ver').textContent = 'v' + mv[1];
+} catch (e) {}
 
 // ---- settings: kept in settings.json next to the panel (survives a change of extension id) ----
 let settings = {};
@@ -48,29 +53,62 @@ function userPresets() {
 // Premiere's own presets for H.264, as listed in its Export Settings: <Premiere>\MediaIO\systempresets\<H.264 id>\*.epr,
 // minus the Adobe Stock and social media ones it doesn't list there, named in Premiere's language
 const H264_DIR = '4E49434B_48323634';
+const MAC = typeof process !== 'undefined' && process.platform === 'darwin';
+// the folder holding MediaIO: <Program Files>\Adobe\Adobe Premiere Pro 2022 on Windows,
+// /Applications/Adobe Premiere Pro 2025/Adobe Premiere Pro 2025.app/Contents (or …/Contents/Resources) on macOS
+const presetRoot = (d) => {
+  for (const c of [d, path.join(d, 'Contents'), path.join(d, 'Contents', 'Resources'), path.join(d, 'Resources')]) {
+    if (fs.existsSync(path.join(c, 'MediaIO', 'systempresets'))) return c;
+  }
+  return '';
+};
 function premiereDir() {
-  // the panel runs inside Premiere: walk up from its own engine (…\Adobe Premiere Pro 2022\CEPHtmlEngine\…)
+  // the panel runs inside Premiere: walk up from its own engine (…\Adobe Premiere Pro 2022\CEPHtmlEngine\…,
+  // …/Adobe Premiere Pro 2025.app/Contents/CEP/CEPHtmlEngine/CEPHtmlEngine.app/Contents/Frameworks/… on macOS)
   try {
     let d = path.dirname(process.execPath);
-    for (let i = 0; i < 5; i++, d = path.dirname(d)) {
-      if (fs.existsSync(path.join(d, 'MediaIO', 'systempresets'))) return d;
+    for (let i = 0; i < 10 && d !== path.dirname(d); i++, d = path.dirname(d)) {
+      const r = presetRoot(d);
+      if (r) return r;
     }
   } catch (e) {}
-  const root = 'C:\\Program Files\\Adobe';
+  const root = MAC ? '/Applications' : 'C:\\Program Files\\Adobe';
   try {
     const dirs = fs.readdirSync(root).filter((n) => /^Adobe Premiere Pro/i.test(n)).sort().reverse();
-    for (const n of dirs) if (fs.existsSync(path.join(root, n, 'MediaIO', 'systempresets'))) return path.join(root, n);
+    for (const n of dirs) {
+      let r = presetRoot(path.join(root, n));
+      if (!r && MAC) {   // /Applications/Adobe Premiere Pro 2025/Adobe Premiere Pro 2025.app
+        try {
+          for (const a of fs.readdirSync(path.join(root, n))) {
+            if (/\.app$/i.test(a) && (r = presetRoot(path.join(root, n, a)))) break;
+          }
+        } catch (e) {}
+      }
+      if (r) return r;
+    }
   } catch (e) {}
+  return '';
+}
+// Premiere's translations of its preset names: <Premiere>\Dictionaries\<locale>\ame.libraries.<locale>.dat
+function dictFile(app, loc) {
+  const name = 'ame.libraries.' + loc + '.dat';
+  for (const d of [app, path.join(app, 'Resources'), path.join(app, 'Contents', 'Resources'), path.dirname(app)]) {
+    const f = path.join(d, 'Dictionaries', loc, name);
+    if (fs.existsSync(f)) return f;
+  }
   return '';
 }
 function systemPresets() {
   const app = premiereDir();
+  try { log('platform ' + process.platform + ', engine ' + process.execPath + ', Premiere presets in ' + (app || '(not found)')); } catch (e) {}
   if (!app) return [];
   let names = {};
   try {
     const env = JSON.parse(window.__adobe_cep__.getHostEnvironment());
     const loc = env.appUILocale || env.appLocale || 'en_US';
-    const dat = fs.readFileSync(path.join(app, 'Dictionaries', loc, 'ame.libraries.' + loc + '.dat'), 'utf8');
+    const dict = dictFile(app, loc);
+    log('preset names from ' + (dict || '(no dictionary for ' + loc + ')'));
+    const dat = fs.readFileSync(dict, 'utf8');
     const re = /"\$\$\$\/AME\/EncoderHost\/Presets\/([0-9a-fA-F-]+)\/PresetName=([^"]*)"/g;
     let m;
     while ((m = re.exec(dat))) names[m[1].toLowerCase()] = m[2];
@@ -88,6 +126,7 @@ function systemPresets() {
     const en = ((/<PresetName>[^<]*?=([^<]*?)\)?<\/PresetName>/.exec(head) || [])[1]) || f.replace(/^\d+ - /, '').replace(/\.epr$/i, '');
     out.push({ name: names[id] || en, path: path.join(dir, f), system: true });
   }
+  log(out.length + ' built-in H.264 presets');
   return out;
 }
 let presets = userPresets();
@@ -95,7 +134,14 @@ const sysPresets = systemPresets();
 const knownPreset = (p) => presets.concat(sysPresets).some((x) => x.path.toLowerCase() === String(p).toLowerCase());
 let presetPath = settings.preset && fs.existsSync(settings.preset) ? settings.preset
   : ((presets.find((p) => /^insta/i.test(p.name)) || presets[0] || sysPresets[0] || {}).path || '');
-let folderPath = settings.folder ? path.normalize(settings.folder) : '';
+// the Mac file dialog answers with a URL ("file:/Users/me/Exports/"); turn any such answer into a plain path
+function toPath(p) {
+  if (!p) return '';
+  if (/^file:/i.test(p)) { try { p = require('url').fileURLToPath(new URL(p).href); } catch (e) { p = decodeURIComponent(p.replace(/^file:\/*/i, '/')); } }
+  p = path.normalize(p);
+  return p.length > 1 && /[\\/]$/.test(p) && !/^[A-Za-z]:[\\/]$/.test(p) ? p.slice(0, -1) : p;
+}
+let folderPath = toPath(settings.folder);
 
 function showSettings() {
   const sel = $('preset');
@@ -288,14 +334,14 @@ async function exportAll() {
 // ---- wiring ----
 function pick(chooseDir, title, start, types) {
   const r = window.cep.fs.showOpenDialog(false, chooseDir, title, start || '', types || []);
-  return (r && !r.err && r.data && r.data.length) ? r.data[0] : '';
+  return (r && !r.err && r.data && r.data.length) ? toPath(r.data[0]) : '';
 }
 $('preset').onfocus = () => { presets = userPresets(); };   // a preset saved in Premiere meanwhile shows up
 $('preset').onchange = (e) => {
   const v = e.target.value;
   if (v === '__browse') {
     const p = pick(false, 'Export preset (.epr)', presetPath ? path.dirname(presetPath) : '', ['epr']);
-    if (p) presetPath = path.normalize(p);
+    if (p) presetPath = p;
   } else if (v) {
     presetPath = v;
   }
@@ -305,7 +351,7 @@ $('preset').onchange = (e) => {
 $('pickFolder').onclick = () => {
   if (busy) return;
   const p = pick(true, 'Save clips to', folderPath || defaultFolder());
-  if (p) { folderPath = path.normalize(p); settings.folder = folderPath; saveSettings(); render(); }
+  if (p) { folderPath = p; settings.folder = folderPath; saveSettings(); render(); }
 };
 $('go').onclick = exportAll;
 // Premiere opens the folder itself: it's the app in front, so Windows lets Explorer come up on top
@@ -313,7 +359,7 @@ $('go').onclick = exportAll;
 $('openDir').onclick = async () => {
   const dir = path.normalize(lastExportDir);
   const ok = await evalES('Folder(' + JSON.stringify(dir) + ').execute()');
-  if (ok !== 'true') cp.spawn('explorer', [dir], { detached: true });
+  if (ok !== 'true') cp.spawn(MAC ? 'open' : 'explorer', [dir], { detached: true });
 };
 
 render();

@@ -108,13 +108,21 @@ function pc_setIO(seq, which, ticks) {
     var idx = which === 'in' ? 0 : 1;
     var tol = (Number(seq.timebase) || 8475667200) / 4;
     var tries = [
-        function () { seq[set](String(ticks)); },
-        function () { var t = new Time(); t.ticks = String(ticks); seq[set](t); },
-        function () { seq[set](Number(ticks) / PC_TICKS); }
+        function (v) { seq[set](String(v)); },
+        function (v) { var t = new Time(); t.ticks = String(v); seq[set](t); },
+        function (v) { seq[set](Number(v) / PC_TICKS); }
     ];
     for (var k = 0; k < tries.length; k++) {
-        try { tries[k](); } catch (e) { continue; }
-        if (Math.abs(Number(pc_getIO(seq)[idx]) - Number(ticks)) <= tol) return true;
+        try { tries[k](ticks); } catch (e) { continue; }
+        var got = Number(pc_getIO(seq)[idx]);
+        if (Math.abs(got - Number(ticks)) > tol) continue;
+        // That rounding down can leave the In a hair before the group's first frame (the export then starts
+        // with the black frame before it) and the Out a hair before its last frame's end (the export then drops
+        // that frame). One sample later is still the same frame boundary.
+        if (got < Number(ticks)) {
+            try { tries[k](Number(ticks) + PC_TICKS / 48000); } catch (e) {}
+        }
+        return true;
     }
     return false;
 }
